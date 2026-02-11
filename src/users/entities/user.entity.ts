@@ -1,6 +1,5 @@
 import { Roles } from 'src/utility/common/user-roles.enum';
-import { Column, Entity } from 'typeorm';
-import { PrimaryGeneratedColumn } from 'typeorm/browser';
+import { Column, Entity, PrimaryGeneratedColumn } from 'typeorm';
 
 @Entity('users')
 export class UserEntity {
