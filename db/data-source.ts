@@ -11,9 +11,9 @@ export const dataSourceOptions: DataSourceOptions = {
   password: process.env.DB_PASSWORD,
   database: process.env.DB_DATABASE,
   entities: ['dist/**/*.entity{.ts,.js}'],
-  migrations: [],
-  logging: false,
-  synchronize: true,
+  migrations: ['dist/db/migrations/*{.ts,.js}'],
+  logging: process.env.ENV === 'production',
+  synchronize: false,
 };
 
 const dataSource = new DataSource(dataSourceOptions);
