@@ -1,11 +1,13 @@
 import { BadRequestException, Injectable } from '@nestjs/common';
-import { UpdateUserDto } from './dto/update-user.dto';
 import { InjectRepository } from '@nestjs/typeorm';
 import { UserEntity } from './entities/user.entity';
 import { Repository } from 'typeorm';
 import { UserSignupDto } from './dto/user-signup.dto';
-import { hash } from 'bcrypt';
+import { compare, hash } from 'bcrypt';
 import { UserResponseDto } from './dto/user-response.dto';
+import { UserSignInDto } from './dto/user-signin.dto';
+import { sign } from 'jsonwebtoken';
+import { StringValue } from 'ms';
 
 @Injectable()
 export class UsersService {
@@ -32,16 +34,41 @@ export class UsersService {
     return userWithoutPassword as UserResponseDto;
   }
 
+  async signin(userSignInDto: UserSignInDto): Promise<UserEntity> {
+    const existingUser = await this.findUserByEmail(userSignInDto.email);
+    if (!existingUser) {
+      throw new BadRequestException('Invalid credentials');
+    }
+
+    const isPasswordValid = await compare(
+      userSignInDto.password,
+      existingUser.password,
+    );
+    if (!isPasswordValid) {
+      throw new BadRequestException('Invalid credentials');
+    }
+
+    return existingUser;
+  }
+
+  accessToken(user: UserEntity): string {
+    const secret = process.env.ACCESS_TOKEN_SECRET_KEY;
+    if (!secret) {
+      throw new Error('ACCESS_TOKEN_SECRET_KEY is not set');
+    }
+
+    const expiresIn =
+      (process.env.ACCESS_TOKEN_EXPIRE_TIME as StringValue) ?? '1h';
+
+    return sign({ id: user.id, email: user.email }, secret, { expiresIn });
+  }
+
   findAll() {
     return `This action returns all users`;
   }
 
   findOne(id: number) {
     return `This action returns a #${id} user`;
-  }
-
-  update(id: number, updateUserDto: UpdateUserDto) {
-    return `This action updates a #${id} user`;
   }
 
   remove(id: number) {

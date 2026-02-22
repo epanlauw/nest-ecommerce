@@ -1,16 +1,9 @@
-import {
-  Controller,
-  Get,
-  Post,
-  Body,
-  Patch,
-  Param,
-  Delete,
-} from '@nestjs/common';
+import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
 import { UsersService } from './users.service';
-import { UpdateUserDto } from './dto/update-user.dto';
 import { UserSignupDto } from './dto/user-signup.dto';
 import { UserResponseDto } from './dto/user-response.dto';
+import { UserSignInDto } from './dto/user-signin.dto';
+import { UserSignInResponseDto } from './dto/user-signin-response.dto';
 
 @Controller('users')
 export class UsersController {
@@ -19,6 +12,15 @@ export class UsersController {
   @Post('signup')
   async signup(@Body() userSignUpDto: UserSignupDto): Promise<UserResponseDto> {
     return await this.usersService.signup(userSignUpDto);
+  }
+  @Post('signin')
+  async signin(
+    @Body() userSignInDto: UserSignInDto,
+  ): Promise<UserSignInResponseDto> {
+    const user = await this.usersService.signin(userSignInDto);
+    const accessToken = this.usersService.accessToken(user);
+
+    return { accessToken, user };
   }
 
   @Get()
@@ -29,11 +31,6 @@ export class UsersController {
   @Get(':id')
   findOne(@Param('id') id: string) {
     return this.usersService.findOne(+id);
-  }
-
-  @Patch(':id')
-  update(@Param('id') id: string, @Body() updateUserDto: UpdateUserDto) {
-    return this.usersService.update(+id, updateUserDto);
   }
 
   @Delete(':id')
