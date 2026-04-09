@@ -4,6 +4,8 @@ import { UserSignupDto } from './dto/user-signup.dto';
 import { UserResponseDto } from './dto/user-response.dto';
 import { UserSignInDto } from './dto/user-signin.dto';
 import { UserSignInResponseDto } from './dto/user-signin-response.dto';
+import { CurrentUser } from 'src/utility/decorators/current-user.decorator';
+import { UserEntity } from './entities/user.entity';
 
 @Controller('users')
 export class UsersController {
@@ -28,9 +30,16 @@ export class UsersController {
     return this.usersService.findAll();
   }
 
+  @Get('me')
+  getCurrentUser(
+    @CurrentUser() currentUser: UserEntity | null,
+  ): UserEntity | null {
+    return currentUser;
+  }
+
   @Get(':id')
-  findOne(@Param('id') id: string) {
-    return this.usersService.findOne(+id);
+  async findOne(@Param('id') id: string): Promise<UserEntity | null> {
+    return await this.usersService.findOne(+id);
   }
 
   @Delete(':id')
