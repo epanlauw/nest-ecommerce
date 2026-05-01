@@ -8,6 +8,7 @@ import { UserResponseDto } from './dto/user-response.dto';
 import { UserSignInDto } from './dto/user-signin.dto';
 import { sign } from 'jsonwebtoken';
 import { StringValue } from 'ms';
+import { randomUUID } from 'crypto';
 
 @Injectable()
 export class UsersService {
@@ -48,6 +49,9 @@ export class UsersService {
       throw new BadRequestException('Invalid credentials');
     }
 
+    existingUser.tokenVersion = randomUUID();
+    await this.userRepository.save(existingUser);
+
     return existingUser;
   }
 
@@ -60,7 +64,11 @@ export class UsersService {
     const expiresIn =
       (process.env.ACCESS_TOKEN_EXPIRE_TIME as StringValue) ?? '1h';
 
-    return sign({ id: user.id, email: user.email }, secret, { expiresIn });
+    return sign(
+      { id: user.id, email: user.email, tokenVersion: user.tokenVersion },
+      secret,
+      { expiresIn },
+    );
   }
 
   findAll() {

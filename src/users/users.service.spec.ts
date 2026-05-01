@@ -86,15 +86,20 @@ describe('UsersService', () => {
       id: 1,
       email: 'test@example.com',
       password: 'hashedPassword',
-    } as UserEntity;
+      tokenVersion: 0,
+    } as unknown as UserEntity;
 
-    it('should return user if credentials are valid', async () => {
-      mockUserRepository.findOneBy.mockResolvedValue(userEntity);
+    it('should return user if credentials are valid and increment tokenVersion', async () => {
+      mockUserRepository.findOneBy.mockResolvedValue({ ...userEntity });
       jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
+      mockUserRepository.save.mockImplementation((user) =>
+        Promise.resolve(user),
+      );
 
       const result = await service.signin(signinDto);
 
-      expect(result).toEqual(userEntity);
+      expect(result.tokenVersion).toBe(1);
+      expect(mockUserRepository.save).toHaveBeenCalled();
     });
 
     it('should throw BadRequestException if user not found', async () => {
@@ -116,21 +121,29 @@ describe('UsersService', () => {
   });
 
   describe('accessToken', () => {
-    const user = { id: 1, email: 'test@example.com' } as UserEntity;
+    const user = {
+      id: 1,
+      email: 'test@example.com',
+      tokenVersion: 1,
+    } as unknown as UserEntity;
 
     beforeEach(() => {
       process.env.ACCESS_TOKEN_SECRET_KEY = 'test-secret';
       process.env.ACCESS_TOKEN_EXPIRE_TIME = '1h';
     });
 
-    it('should generate a JWT token', () => {
+    it('should generate a JWT token including tokenVersion', () => {
       const token = 'mocked-token';
       jest.spyOn(jwt, 'sign').mockReturnValue(token as any);
 
       const result = service.accessToken(user);
 
       expect(result).toBe(token);
-      expect(jwt.sign).toHaveBeenCalled();
+      expect(jwt.sign).toHaveBeenCalledWith(
+        { id: user.id, email: user.email, tokenVersion: user.tokenVersion },
+        'test-secret',
+        { expiresIn: '1h' },
+      );
     });
 
     it('should throw error if secret is not set', () => {
@@ -149,8 +162,14 @@ describe('UsersService', () => {
   });
 
   describe('findOne', () => {
-    it('should return placeholder string with id', () => {
-      expect(service.findOne(1)).toBe('This action returns a #1 user');
+    it('should call userRepository.findOneBy', async () => {
+      const user = { id: 1 } as UserEntity;
+      mockUserRepository.findOneBy.mockResolvedValue(user);
+
+      const result = await service.findOne(1);
+
+      expect(mockUserRepository.findOneBy).toHaveBeenCalledWith({ id: 1 });
+      expect(result).toEqual(user);
     });
   });
 

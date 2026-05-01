@@ -36,6 +36,12 @@ export class CurrentUserMiddleware implements NestMiddleware {
 
       // 2. Fetch user and attach to request
       const user = await this.userService.findOne(+payload.id);
+
+      if (user && user.tokenVersion !== payload.tokenVersion) {
+        req.currentUser = null;
+        return next();
+      }
+
       req.currentUser = user || null;
     } catch (error) {
       console.error(error);

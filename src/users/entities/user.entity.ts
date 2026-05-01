@@ -25,6 +25,9 @@ export class UserEntity {
   @Column({ type: 'enum', enum: Roles, array: true, default: [Roles.USER] })
   roles: Roles[];
 
+  @Column({ type: 'uuid', default: () => 'gen_random_uuid()' })
+  tokenVersion: string;
+
   @CreateDateColumn()
   createdAt: Timestamp;
 

@@ -1,4 +1,12 @@
-import { Controller, Get, Post, Body, Param, Delete } from '@nestjs/common';
+import {
+  Controller,
+  Get,
+  Post,
+  Body,
+  Param,
+  Delete,
+  UseGuards,
+} from '@nestjs/common';
 import { UsersService } from './users.service';
 import { UserSignupDto } from './dto/user-signup.dto';
 import { UserResponseDto } from './dto/user-response.dto';
@@ -6,6 +14,7 @@ import { UserSignInDto } from './dto/user-signin.dto';
 import { UserSignInResponseDto } from './dto/user-signin-response.dto';
 import { CurrentUser } from 'src/utility/decorators/current-user.decorator';
 import { UserEntity } from './entities/user.entity';
+import { AuthenticationGuard } from 'src/utility/guards/authentication.guard';
 
 @Controller('users')
 export class UsersController {
@@ -30,6 +39,7 @@ export class UsersController {
     return this.usersService.findAll();
   }
 
+  @UseGuards(AuthenticationGuard)
   @Get('me')
   getCurrentUser(
     @CurrentUser() currentUser: UserEntity | null,
