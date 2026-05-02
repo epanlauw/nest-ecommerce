@@ -71,8 +71,8 @@ export class UsersService {
     );
   }
 
-  findAll() {
-    return `This action returns all users`;
+  async findAll(): Promise<UserEntity[]> {
+    return await this.userRepository.find();
   }
 
   async findOne(id: number): Promise<UserEntity | null> {

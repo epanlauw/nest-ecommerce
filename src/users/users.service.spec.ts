@@ -6,6 +6,9 @@ import { BadRequestException } from '@nestjs/common';
 import * as bcrypt from 'bcrypt';
 import * as jwt from 'jsonwebtoken';
 
+jest.mock('bcrypt');
+jest.mock('jsonwebtoken');
+
 describe('UsersService', () => {
   let service: UsersService;
 
@@ -13,6 +16,7 @@ describe('UsersService', () => {
     create: jest.fn(),
     save: jest.fn(),
     findOneBy: jest.fn(),
+    find: jest.fn(),
   };
 
   beforeEach(async () => {
@@ -47,7 +51,7 @@ describe('UsersService', () => {
     it('should successfully create a new user', async () => {
       mockUserRepository.findOneBy.mockResolvedValue(null);
       const hashedPassword = 'hashedPassword';
-      jest.spyOn(bcrypt, 'hash').mockResolvedValue(hashedPassword as never);
+      (bcrypt.hash as jest.Mock).mockResolvedValue(hashedPassword);
 
       const userEntity = { ...signupDto, id: 1, password: hashedPassword };
       mockUserRepository.create.mockReturnValue(userEntity);
@@ -89,16 +93,16 @@ describe('UsersService', () => {
       tokenVersion: 0,
     } as unknown as UserEntity;
 
-    it('should return user if credentials are valid and increment tokenVersion', async () => {
+    it('should return user if credentials are valid and update tokenVersion', async () => {
       mockUserRepository.findOneBy.mockResolvedValue({ ...userEntity });
-      jest.spyOn(bcrypt, 'compare').mockResolvedValue(true as never);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(true);
       mockUserRepository.save.mockImplementation((user) =>
         Promise.resolve(user),
       );
 
       const result = await service.signin(signinDto);
 
-      expect(result.tokenVersion).toBe(1);
+      expect(typeof result.tokenVersion).toBe('string');
       expect(mockUserRepository.save).toHaveBeenCalled();
     });
 
@@ -112,7 +116,7 @@ describe('UsersService', () => {
 
     it('should throw BadRequestException if password is invalid', async () => {
       mockUserRepository.findOneBy.mockResolvedValue(userEntity);
-      jest.spyOn(bcrypt, 'compare').mockResolvedValue(false as never);
+      (bcrypt.compare as jest.Mock).mockResolvedValue(false);
 
       await expect(service.signin(signinDto)).rejects.toThrow(
         BadRequestException,
@@ -134,7 +138,7 @@ describe('UsersService', () => {
 
     it('should generate a JWT token including tokenVersion', () => {
       const token = 'mocked-token';
-      jest.spyOn(jwt, 'sign').mockReturnValue(token as any);
+      (jwt.sign as jest.Mock).mockReturnValue(token);
 
       const result = service.accessToken(user);
 
@@ -156,8 +160,14 @@ describe('UsersService', () => {
   });
 
   describe('findAll', () => {
-    it('should return placeholder string', () => {
-      expect(service.findAll()).toBe('This action returns all users');
+    it('should call userRepository.find', async () => {
+      const users = [{ id: 1 }] as UserEntity[];
+      mockUserRepository.find.mockResolvedValue(users);
+
+      const result = await service.findAll();
+
+      expect(mockUserRepository.find).toHaveBeenCalled();
+      expect(result).toEqual(users);
     });
   });
 

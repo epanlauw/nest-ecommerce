@@ -77,11 +77,11 @@ describe('UsersController', () => {
   });
 
   describe('findAll', () => {
-    it('should call usersService.findAll', () => {
-      const expectedResult = 'This action returns all users';
-      mockUsersService.findAll.mockReturnValue(expectedResult);
+    it('should call usersService.findAll', async () => {
+      const expectedResult = [{ id: 1 }] as UserEntity[];
+      mockUsersService.findAll.mockResolvedValue(expectedResult);
 
-      const result = controller.findAll();
+      const result = await controller.findAll();
 
       expect(mockUsersService.findAll).toHaveBeenCalled();
       expect(result).toBe(expectedResult);
@@ -89,12 +89,12 @@ describe('UsersController', () => {
   });
 
   describe('findOne', () => {
-    it('should call usersService.findOne with numeric id', () => {
+    it('should call usersService.findOne with numeric id', async () => {
       const id = '1';
-      const expectedResult = 'This action returns a #1 user';
-      mockUsersService.findOne.mockReturnValue(expectedResult);
+      const expectedResult = { id: 1 } as UserEntity;
+      mockUsersService.findOne.mockResolvedValue(expectedResult);
 
-      const result = controller.findOne(id);
+      const result = await controller.findOne(id);
 
       expect(mockUsersService.findOne).toHaveBeenCalledWith(1);
       expect(result).toBe(expectedResult);

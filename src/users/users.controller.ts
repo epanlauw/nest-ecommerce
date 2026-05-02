@@ -15,6 +15,9 @@ import { UserSignInResponseDto } from './dto/user-signin-response.dto';
 import { CurrentUser } from 'src/utility/decorators/current-user.decorator';
 import { UserEntity } from './entities/user.entity';
 import { AuthenticationGuard } from 'src/utility/guards/authentication.guard';
+import { AuthorizeGuard } from 'src/utility/guards/authorization.guard';
+import { AuhtorizeRoles } from 'src/utility/decorators/authorize-roles.decorator';
+import { Roles } from 'src/utility/common/user-roles.enum';
 
 @Controller('users')
 export class UsersController {
@@ -34,8 +37,10 @@ export class UsersController {
     return { accessToken, user };
   }
 
-  @Get()
-  findAll() {
+  @AuhtorizeRoles(Roles.ADMIN)
+  @UseGuards(AuthenticationGuard, AuthorizeGuard)
+  @Get('/all')
+  async findAll(): Promise<UserEntity[]> {
     return this.usersService.findAll();
   }
 
